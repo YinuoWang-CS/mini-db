@@ -1,10 +1,12 @@
-# 迷你数据库（mini-db）
+# Mini Database (mini-db)
 
-用 Java 从零写的一个小型关系数据库，约 3,000 行，不用任何第三方库。写它是为了弄明白几个问题：
+English | [中文](README.zh-CN.md)
 
-- 数据库为什么找一行这么快？（B+ 树）
-- 突然停电，为什么数据不会丢，也不会只剩一半？（预写日志、检查点）
-- 很多人同时读和写，为什么不会乱？（锁、死锁检测、多版本）
+A small relational database written from scratch in Java: about 3,000 lines and no third-party libraries. I wrote it to understand a few questions:
+
+- Why can a database find one row so fast? (B+ tree)
+- Why is no data lost, or left half-written, when the power suddenly goes out? (write-ahead log, checkpoints)
+- Why does nothing get mixed up when many people read and write at once? (locks, deadlock detection, multiple versions)
 
 ```
 $ java -jar target/mini-db.jar mydata
@@ -20,147 +22,151 @@ mini-db> .tree person
 第 3 层（404 页）： [1…124 共 124 行] [125…248 共 124 行] [249…372 共 124 行] ……
 ```
 
-## 结果
+The program prints its messages in Chinese. In the session above: the table was created (48.0 ms); 50,000 rows were inserted (193 ms); `EXPLAIN` shows a primary key lookup that walks from the root to a leaf and reads 3 pages (5.6 ms); and `.tree` prints the three levels of the B+ tree (层 = level, 页 = page, 键 = key, 行 = row).
 
-**对不对：**
+## Results
 
-| 怎么检查 | 结果 |
+**Is it correct?**
+
+| How it was checked | Result |
 |---|---|
-| 随机停电：300 台假机器，每台停电 12 次，一共提交 131,697 个事务，恢复到一半也会再停电。另外 50 台由 4 个线程一起写，每台停电 9 次 | 说过“提交成功”的一个都没有丢；没说成功的，要么全在，要么全不在 |
-| 真的启动另一个程序转账，用 `kill -9` 杀掉 5 次 | 钱的总数不变，说过成功的都在 |
-| 随机生成 6,012 句 SQL，和 SQLite 逐句对照 | 答案全部一样 |
-| 8 个线程随机转账，同时有人不停地查总数，三种隔离级别 | 任何时候总数都不变 |
-| 故意改坏代码 48 处，看测试能不能发现（`scripts/break_it.py`） | 发现 46 处（另外 1 处改了以后行为一样，1 处是极少见的时间巧合） |
+| Random power cuts: 300 fake machines, each cut 12 times, 131,697 transactions committed in total, with power also cut during recovery. Another 50 machines written by 4 threads at once, each cut 9 times | No transaction reported as "committed" was lost. Those not reported as committed are either fully there or not there at all |
+| Start a real second process that transfers money, and kill it with `kill -9` 5 times | The total amount of money stays the same, and everything reported as successful is there |
+| 6,012 randomly generated SQL statements, compared one by one with SQLite | All answers are the same |
+| 8 threads making random transfers while others keep reading the total, at three isolation levels | The total never changes |
+| Break the code on purpose in 48 places and see whether the tests notice (`scripts/break_it.py`) | 46 noticed (of the other 2, one change behaves the same and one is a very rare timing coincidence) |
 
-**快不快**（2 个 CPU 的云电脑，换一台机器数字会不一样，看倍数就好）：
+**Is it fast?** (A cloud computer with 2 CPUs. Numbers differ on other machines, so look at the ratios.)
 
 | | |
 |---|---|
-| 一百万行，按主键查一行 | 0.003 毫秒（全表扫描要 189 毫秒） |
-| 32 个线程同时提交 | 每秒 45,850 个事务（一个一个提交是 8,971 个） |
-| 同上，每次 sync 多等 2 毫秒，更像普通的硬盘 | 每秒 6,733 个（一个一个提交是 426 个） |
-| 有人在做 1 秒长的报表，别人还能不能写 | 多版本：每秒写 8,310 次；加表锁：每秒 1 次 |
-| 恢复 23 MB 日志（20 万行修改） | 0.23 秒 |
+| One million rows, find one by primary key | 0.003 ms (a full table scan takes 189 ms) |
+| 32 threads committing at once | 45,850 transactions per second (8,971 when committing one by one) |
+| The same, with 2 ms extra per sync, closer to an ordinary disk | 6,733 per second (426 when committing one by one) |
+| Can others still write while someone runs a 1-second report? | Multiple versions: 8,310 writes per second. Table lock: 1 per second |
+| Recover a 23 MB log (200,000 row changes) | 0.23 s |
 
-![组提交的三种做法](docs/images/group_commit.png)
+![Three ways of group commit](docs/images/group_commit.png)
 
-橙色是我的第一版。线程多的时候反而更慢，因为每完成一个事务，就把所有等的人都叫醒一次，大家醒来发现还没轮到自己，又去睡。现在的做法是选一个“组长”，替整组人做完，最后只叫醒一次：32 个线程从 4,552 变成 45,850。
+*Commits per second by number of threads. Blue: group commit now (a leader finishes the whole group). Grey: one by one. Orange: my first version. Chart labels are in Chinese.*
 
-## 怎么用
+Orange is my first version. It got slower with more threads, because each finished transaction woke everyone who was waiting, and they all woke up, found it was not their turn yet, and went back to sleep. Now one "leader" finishes the work for the whole group and wakes them only once: with 32 threads it went from 4,552 to 45,850.
 
-需要 JDK 21 和 Maven。
+## How to use
+
+You need JDK 21 and Maven.
 
 ```bash
-mvn package                              # 编译，并且运行 99 个测试，约半分钟
-java -jar target/mini-db.jar mydata      # mydata 是放数据的文件夹，没有会自动建
+mvn package                              # compile and run 99 tests, about half a minute
+java -jar target/mini-db.jar mydata      # mydata is the data folder; it is created if missing
 ```
 
-输入 `.help` 看所有命令。支持的 SQL：
+Type `.help` to see all commands. Supported SQL:
 
 ```sql
 CREATE TABLE t (id INT PRIMARY KEY, name TEXT, age INT)
 INSERT INTO t VALUES (1, 'a', 20), (2, 'b', NULL)
-SELECT * | 列 | COUNT(*) | SUM(列) FROM t WHERE 条件 AND 条件 ORDER BY 列 DESC LIMIT 10 FOR UPDATE
+SELECT * | column | COUNT(*) | SUM(column) FROM t WHERE condition AND condition ORDER BY column DESC LIMIT 10 FOR UPDATE
 UPDATE t SET age = age + 1 WHERE id BETWEEN 1 AND 5
 DELETE FROM t WHERE name = 'a'
-BEGIN [READ COMMITTED | REPEATABLE READ | SERIALIZABLE]、COMMIT、ROLLBACK
+BEGIN [READ COMMITTED | REPEATABLE READ | SERIALIZABLE], COMMIT, ROLLBACK
 EXPLAIN SELECT …
 ```
 
-## 怎么做的
+## How it works
 
 ```mermaid
 flowchart TD
-  S[Session：执行 SQL] --> T[Transaction：一个事务<br>修改先记在自己这里]
-  T --> L[LockManager<br>表锁、行锁、死锁检测]
-  T --> D[Database<br>提交、恢复、检查点]
-  D --> W[Wal<br>预写日志]
-  D --> V[VersionStore<br>旧版本]
-  D --> B[BTree<br>B+ 树]
-  B --> P[Pager<br>4 KB 的页、缓存、双写]
+  S[Session: runs SQL] --> T[Transaction: one transaction<br>keeps its changes to itself first]
+  T --> L[LockManager<br>table locks, row locks, deadlock detection]
+  T --> D[Database<br>commit, recovery, checkpoint]
+  D --> W[Wal<br>write-ahead log]
+  D --> V[VersionStore<br>old versions]
+  D --> B[BTree<br>B+ tree]
+  B --> P[Pager<br>4 KB pages, cache, double write]
   W --> F1[(wal.log)]
   P --> F2[(data.db)]
   P --> F3[(journal.db)]
 ```
 
-提交一个事务：
+Committing a transaction:
 
-1. 拿一个号，把修改写进日志，排队。
-2. 队伍里选一个组长，替大家 sync 一次日志。**过了这一步，停电也不会丢。**
-3. 组长按号码的顺序，把整组的修改放进 B+ 树。旧的值留给还在读的人。
-4. 每个人放掉自己的锁，告诉用户成功。
+1. Take a number, write the changes to the log, and queue.
+2. One in the queue is chosen as leader and syncs the log once for everyone. **After this step, a power cut cannot lose the changes.**
+3. The leader applies the whole group's changes to the B+ tree in number order. Old values are kept for those still reading.
+4. Each transaction releases its locks and tells the user it succeeded.
 
-| 问题 | 做法 | 为什么 |
+| Problem | Approach | Why |
 |---|---|---|
-| 找一行 | B+ 树，一个节点正好是一页（4 KB） | 一页能放三百多个键，一百万行只要 3 层，读 3 页就能找到。二叉树要读 20 次 |
-| 停电 | 先写日志，再改数据。数据文件只在做检查点时才改 | 日志只在末尾追加，很快。数据文件永远是上一次检查点的完整样子，恢复只要“重放”，不用“撤销” |
-| 检查点写到一半停电 | 先把所有页完整写到另一个文件（双写），再写数据文件 | 一页只写了一半的话，日志也救不回来。MySQL 也这样做 |
-| 硬盘写错了 | 每一页、每一条日志都有校验码 | 宁可报错，也不返回错的数据 |
-| 读和写互相等 | 多版本：改的时候留下旧的值，每个事务看自己开始时的“照片” | 读的人不用等写的人，写的人也不用等读的人 |
-| 两个人改同一行 | 行锁，等到事务结束才放 | 简单，而且不会读到只改了一半的数据 |
-| 互相等，谁也走不动 | 每次要等之前，沿着“谁在等谁”找有没有圈，有就让最年轻的事务失败，自动重试 | 马上就能发现，不用等到超时 |
-| sync 失败 | 停止整个数据库，请用户重新打开 | 操作系统可能已经把数据扔掉了，再 sync 一次却会说成功（PostgreSQL 2018 年发现过这个问题） |
+| Finding a row | B+ tree, with one node per page (4 KB) | A page holds more than three hundred keys, so a million rows need only 3 levels and 3 page reads. A binary tree would need 20 |
+| Power cut | Write the log first, then change the data. The data file changes only at a checkpoint | The log is only appended to, which is fast. The data file is always the complete state of the last checkpoint, so recovery only has to replay, never undo |
+| Power cut in the middle of a checkpoint | Write all pages completely to another file first (double write), then to the data file | A half-written page cannot be repaired from the log. MySQL does the same |
+| The disk writes wrong data | Every page and every log record has a checksum | Better to report an error than to return wrong data |
+| Readers and writers waiting for each other | Multiple versions: keep the old value on change, and each transaction sees a "snapshot" from when it began | Readers do not wait for writers, and writers do not wait for readers |
+| Two people change the same row | A row lock, held until the transaction ends | Simple, and nobody reads a half-changed value |
+| Everyone waits for each other | Before waiting, follow "who is waiting for whom" and look for a cycle. If there is one, the youngest transaction fails and retries automatically | It is found at once, with no timeout to wait for |
+| A sync fails | Stop the whole database and ask the user to open it again | The operating system may already have thrown the data away, yet a second sync would report success (PostgreSQL found this problem in 2018) |
 
-三种隔离级别，每一格都有测试：
+Three isolation levels, and every cell below has a test:
 
-| 可能发生的问题 | 读已提交 | 可重复读 | 可串行化 |
+| Possible problem | Read committed | Repeatable read | Serializable |
 |---|---|---|---|
-| 看到别人没提交的修改 | 不会 | 不会 | 不会 |
-| 同一行读两次，结果不一样 | 会 | 不会 | 不会 |
-| 两个人都加 1，结果只加了 1 | 会，用 `FOR UPDATE` 可以避免 | 不会，后来的人失败重试 | 不会 |
-| 数两次行数，中间多了一行 | 会 | 不会 | 不会 |
-| 两个医生都看到“还有别人值班”，都请假了 | 会 | 会 | 不会 |
+| Seeing another transaction's uncommitted changes | No | No | No |
+| Reading the same row twice gives different results | Yes | No | No |
+| Two people each add 1, but the result goes up by only 1 | Yes, `FOR UPDATE` avoids it | No, the later one fails and retries | No |
+| Counting rows twice, and a new row appears in between | Yes | No | No |
+| Two doctors each see "someone else is still on duty" and both take leave | Yes | Yes | No |
 
-## 测试发现的错误
+## Bugs found by testing
 
-- **提交成功，却告诉用户失败。** 提交以后有时会顺便做检查点。检查点失败时，错误从“提交”那里抛了出来，用户会以为没有成功，再做一次就重复了。随机停电的测试发现了它。
-- **线程多的时候，组提交反而更慢。** 就是上面那张图，速度测试发现的。
-- **假硬盘太乖了。** 一开始只模拟“最后一段没写完”，删掉一处校验码检查，测试也不会失败。真实的硬盘可能中间缺一块。改得更坏以后才能发现。
-- **测试没有跟上代码。** 组提交改写以后，重新做一遍“故意改坏”，又有两处没有发现：多个线程一起提交的停电测试里，每次 sync 几乎都只有一个事务，而且停电以后没有接着写。补上以后（sync 慢一点、每台停电 9 次、有时刚开机就停）才能发现。
+- **A commit succeeded but the user was told it failed.** A commit sometimes also runs a checkpoint. When the checkpoint failed, the error came out of "commit", so the user would think it had failed, do it again, and get it twice. The random power cut test found this.
+- **With many threads, group commit got slower.** This is the chart above; the speed test found it.
+- **The fake disk was too well behaved.** At first it only simulated "the last part was not fully written", and removing one checksum check made no test fail. A real disk can miss a piece in the middle. Only after making the fake disk nastier could the tests find it.
+- **The tests did not keep up with the code.** After rewriting group commit, I ran the "break it on purpose" check again and two breaks went unnoticed: in the power cut test with several threads committing, almost every sync had only one transaction, and no writing continued after a cut. After fixing the test (a slower sync, 9 cuts per machine, sometimes cutting right after startup), they are noticed.
 
-## 不足
+## Limitations
 
-- 只有主键有索引，别的列只能全表扫描。没有 JOIN、GROUP BY、OR。
-- 检查点的时候，所有人都要等（7,028 页大约 0.12 秒）。真正的数据库会一边工作一边慢慢写。
-- 没有提交的修改全部放在内存里，一个事务不能太大。
-- 可串行化的扫描会锁住整张表。更好的办法是只锁一段范围。
-- 一次只能有一个程序打开，没有网络服务。
-- 停电是用假硬盘模拟的，没有真的拔过电源。没有在 Windows 上试过。
+- Only the primary key has an index; other columns need a full table scan. There is no JOIN, GROUP BY or OR.
+- Everyone waits during a checkpoint (about 0.12 s for 7,028 pages). Real databases write slowly while they keep working.
+- All uncommitted changes stay in memory, so one transaction cannot be very large.
+- A serializable scan locks the whole table. Locking only a range would be better.
+- Only one program can open the database at a time, and there is no network server.
+- Power cuts are simulated with a fake disk; the plug was never really pulled. It has not been tried on Windows.
 
-## 自己跑一遍
+## Run it all yourself
 
 ```bash
-mvn test                                 # 或者 sh run_tests.sh（不用 Maven，需要 JUnit 5 的 jar）
-python3 scripts/break_it.py              # 故意改坏 48 处，看测试能不能发现，约 15 分钟
+mvn test                                 # or sh run_tests.sh (without Maven; needs the JUnit 5 jar)
+python3 scripts/break_it.py              # break the code in 48 places and see if the tests notice, about 15 minutes
 javac -d target/bench src/main/java/minidb/*.java src/bench/java/minidb/*.java
 java -cp target/bench minidb.Benchmark /tmp/mini-db-bench > results/benchmark.json
 ```
 
-速度测试要两分多钟，文件夹 `/tmp/mini-db-bench` 要是空的。
+The speed test takes more than two minutes, and the folder `/tmp/mini-db-bench` must be empty.
 
-## 文件
+## Files
 
 ```
 src/main/java/minidb/
-  Node.java          一页怎么变成字节
-  BTree.java         B+ 树：查、增、删、分裂、合并
-  Pager.java         缓存、分配页、检查点和双写
-  Wal.java           预写日志
-  LockManager.java   锁和死锁检测
-  VersionStore.java  旧版本
-  Transaction.java   事务，三种隔离级别
-  Database.java      把上面的放在一起：提交、恢复
-  Sql.java           把一句 SQL 变成程序能执行的结构
-  Session.java       执行 SQL
-  Shell.java         命令行
-src/test/            99 个测试（CrashDisk.java 是会停电的假硬盘）
-src/bench/           速度测试
-scripts/             用 SQLite 出题、画图、故意改坏代码看测试能不能发现
+  Node.java          how a page turns into bytes
+  BTree.java         B+ tree: search, insert, delete, split, merge
+  Pager.java         cache, page allocation, checkpoint and double write
+  Wal.java           write-ahead log
+  LockManager.java   locks and deadlock detection
+  VersionStore.java  old versions
+  Transaction.java   transactions and the three isolation levels
+  Database.java      puts the above together: commit, recovery
+  Sql.java           turns a SQL statement into a structure the program can run
+  Session.java       runs SQL
+  Shell.java         command line
+src/test/            99 tests (CrashDisk.java is the fake disk that loses power)
+src/bench/           speed tests
+scripts/             make questions with SQLite, draw charts, break the code to check the tests
 ```
 
-## 来源
+## Credits
 
-- 想法来自 [viviannnl/db-visualizer](https://github.com/viviannnl/db-visualizer)（把数据库内部画出来）。代码是自己写的，没有使用它的代码。
-- 参考的公开设计：SQLite（页、日志文件）、MySQL InnoDB（双写、组提交、聚簇索引）、PostgreSQL（快照、先改的人赢）。
+- The idea comes from [viviannnl/db-visualizer](https://github.com/viviannnl/db-visualizer) (drawing the inside of a database). I wrote my own code and used none of theirs.
+- Public designs I referred to: SQLite (pages, log file), MySQL InnoDB (double write, group commit, clustered index), PostgreSQL (snapshots, first updater wins).
 
-许可：MIT
+License: MIT
