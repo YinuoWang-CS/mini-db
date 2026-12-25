@@ -1,0 +1,441 @@
+[
+ {
+  "文件": "Wal.java",
+  "改坏了什么": "提交时不 sync",
+  "结果": "发现",
+  "发现它的测试": [
+   "CrashTest.powerCutWhileManyThreadsCommit",
+   "CrashTest.powerCutsAnywhere",
+   "TransactionTest.manyCommitsShareOneSync",
+   "WalTest.durableMeansDurable",
+   "WalTest.failedSyncStopsEverything"
+  ]
+ },
+ {
+  "文件": "Wal.java",
+  "改坏了什么": "重放时不检查校验码",
+  "结果": "发现",
+  "发现它的测试": [
+   "CrashTest.powerCutsAnywhere",
+   "WalTest.damagedByteIsNoticed"
+  ]
+ },
+ {
+  "文件": "Wal.java",
+  "改坏了什么": "不删掉只写了一半的尾巴",
+  "结果": "发现",
+  "发现它的测试": [
+   "CrashTest.powerCutWhileManyThreadsCommit"
+  ]
+ },
+ {
+  "文件": "Wal.java",
+  "改坏了什么": "sync 失败以后还继续用",
+  "结果": "发现",
+  "发现它的测试": [
+   "WalTest.failedSyncStopsEverything"
+  ]
+ },
+ {
+  "文件": "Pager.java",
+  "改坏了什么": "journal 没有 sync 就改数据文件",
+  "结果": "发现",
+  "发现它的测试": [
+   "BTreeTest.powerCutAtEveryStepOfACheckpoint",
+   "CrashTest.powerCutWhileManyThreadsCommit",
+   "CrashTest.powerCutsAnywhere"
+  ]
+ },
+ {
+  "文件": "Pager.java",
+  "改坏了什么": "数据文件没有 sync 就清空 journal",
+  "结果": "发现",
+  "发现它的测试": [
+   "BTreeTest.powerCutAtEveryStepOfACheckpoint",
+   "CrashTest.powerCutWhileManyThreadsCommit",
+   "CrashTest.powerCutsAnywhere"
+  ]
+ },
+ {
+  "文件": "Pager.java",
+  "改坏了什么": "重新打开时不用 journal 补",
+  "结果": "发现",
+  "发现它的测试": [
+   "BTreeTest.powerCutAtEveryStepOfACheckpoint",
+   "CrashTest.powerCutWhileManyThreadsCommit",
+   "CrashTest.powerCutsAnywhere"
+  ]
+ },
+ {
+  "文件": "Pager.java",
+  "改坏了什么": "不检查 journal 的校验码",
+  "结果": "发现",
+  "发现它的测试": [
+   "CrashTest.powerCutsAnywhere"
+  ]
+ },
+ {
+  "文件": "Pager.java",
+  "改坏了什么": "改过的页还留在干净的缓存里（内容一样，只是浪费内存）",
+  "结果": "没有发现",
+  "发现它的测试": []
+ },
+ {
+  "文件": "Database.java",
+  "改坏了什么": "不等组长 sync 完，就说提交成功",
+  "结果": "发现",
+  "发现它的测试": [
+   "CrashTest.killedProcess",
+   "CrashTest.powerCutWhileManyThreadsCommit",
+   "TransactionTest.moneyIsNeverCreatedOrLost",
+   "TransactionTest.snapshotsStayTheSameWhileManyCommitTogether"
+  ]
+ },
+ {
+  "文件": "Database.java",
+  "改坏了什么": "组长不按号码的顺序改",
+  "结果": "发现",
+  "发现它的测试": [
+   "CrashTest.powerCutWhileManyThreadsCommit",
+   "TransactionTest.snapshotsStayTheSameWhileManyCommitTogether"
+  ]
+ },
+ {
+  "文件": "Database.java",
+  "改坏了什么": "重放已经在数据文件里的日志",
+  "结果": "发现",
+  "发现它的测试": [
+   "CrashTest.failedCheckpointDoesNotFailTheCommit",
+   "CrashTest.powerCutWhileManyThreadsCommit",
+   "CrashTest.powerCutsAnywhere"
+  ]
+ },
+ {
+  "文件": "Database.java",
+  "改坏了什么": "不保留旧版本",
+  "结果": "发现",
+  "发现它的测试": [
+   "SqlTest.twoSessions",
+   "TransactionTest.lostUpdate",
+   "TransactionTest.moneyIsNeverCreatedOrLost",
+   "TransactionTest.oldSnapshotsNeverChange",
+   "TransactionTest.oneScanSeesOneMoment",
+   "TransactionTest.repeatableReadKeepsItsPicture",
+   "TransactionTest.snapshotsStayTheSameWhileManyCommitTogether"
+  ]
+ },
+ {
+  "文件": "Database.java",
+  "改坏了什么": "扫描时不看旧版本",
+  "结果": "发现",
+  "发现它的测试": [
+   "TransactionTest.oldSnapshotsNeverChange",
+   "TransactionTest.oneScanSeesOneMoment",
+   "TransactionTest.repeatableReadKeepsItsPicture",
+   "TransactionTest.snapshotsStayTheSameWhileManyCommitTogether"
+  ]
+ },
+ {
+  "文件": "Database.java",
+  "改坏了什么": "不清理旧版本",
+  "结果": "发现",
+  "发现它的测试": [
+   "TransactionTest.moneyIsNeverCreatedOrLost",
+   "TransactionTest.oldSnapshotsNeverChange",
+   "TransactionTest.repeatableReadKeepsItsPicture"
+  ]
+ },
+ {
+  "文件": "Database.java",
+  "改坏了什么": "先清空日志，再写数据文件",
+  "结果": "发现",
+  "发现它的测试": [
+   "CrashTest.powerCutWhileManyThreadsCommit",
+   "CrashTest.powerCutsAnywhere"
+  ]
+ },
+ {
+  "文件": "Database.java",
+  "改坏了什么": "检查点失败以后还继续用",
+  "结果": "发现",
+  "发现它的测试": [
+   "CrashTest.failedCheckpointDoesNotFailTheCommit"
+  ]
+ },
+ {
+  "文件": "Database.java",
+  "改坏了什么": "建表不加锁",
+  "结果": "发现",
+  "发现它的测试": [
+   "SqlTest.sameTableIsCreatedOnce"
+  ]
+ },
+ {
+  "文件": "Database.java",
+  "改坏了什么": "从不自动做检查点",
+  "结果": "发现（卡住了）",
+  "发现它的测试": []
+ },
+ {
+  "文件": "VersionStore.java",
+  "改坏了什么": "旧版本的边界差一",
+  "结果": "发现",
+  "发现它的测试": [
+   "TransactionTest.moneyIsNeverCreatedOrLost",
+   "TransactionTest.oldSnapshotsNeverChange",
+   "TransactionTest.repeatableReadKeepsItsPicture",
+   "TransactionTest.snapshotsStayTheSameWhileManyCommitTogether"
+  ]
+ },
+ {
+  "文件": "VersionStore.java",
+  "改坏了什么": "旧版本清理得太早",
+  "结果": "发现",
+  "发现它的测试": [
+   "TransactionTest.moneyIsNeverCreatedOrLost",
+   "TransactionTest.oldSnapshotsNeverChange",
+   "TransactionTest.repeatableReadKeepsItsPicture"
+  ]
+ },
+ {
+  "文件": "Transaction.java",
+  "改坏了什么": "不检查写冲突",
+  "结果": "发现",
+  "发现它的测试": [
+   "SqlTest.twoSessions",
+   "TransactionTest.lostUpdate",
+   "TransactionTest.moneyIsNeverCreatedOrLost"
+  ]
+ },
+ {
+  "文件": "Transaction.java",
+  "改坏了什么": "可串行化：读一行不加锁",
+  "结果": "发现",
+  "发现它的测试": [
+   "CrashTest.killedProcess",
+   "TransactionTest.moneyIsNeverCreatedOrLost",
+   "TransactionTest.phantom",
+   "TransactionTest.writeSkew"
+  ]
+ },
+ {
+  "文件": "Transaction.java",
+  "改坏了什么": "可串行化：扫描不加锁",
+  "结果": "发现",
+  "发现它的测试": [
+   "TransactionTest.phantom"
+  ]
+ },
+ {
+  "文件": "Transaction.java",
+  "改坏了什么": "扫描时看不到自己的修改",
+  "结果": "发现",
+  "发现它的测试": [
+   "SqlTest.failedStatementLeavesNothingBehind",
+   "SqlTest.sameAnswersAsSqlite",
+   "TransactionTest.seesOwnWritesAndRollsBack"
+  ]
+ },
+ {
+  "文件": "Transaction.java",
+  "改坏了什么": "读已提交：扫描不用快照",
+  "结果": "发现",
+  "发现它的测试": [
+   "TransactionTest.oneScanSeesOneMoment"
+  ]
+ },
+ {
+  "文件": "Transaction.java",
+  "改坏了什么": "写的时候不锁行",
+  "结果": "发现",
+  "发现它的测试": [
+   "CrashTest.killedProcess",
+   "SqlTest.lastItemIsSoldOnce",
+   "SqlTest.singleStatementsNeverLoseUpdates",
+   "SqlTest.twoSessions",
+   "TransactionTest.moneyIsNeverCreatedOrLost",
+   "TransactionTest.phantom",
+   "TransactionTest.selectForUpdatePreventsLostUpdate",
+   "TransactionTest.writeSkew"
+  ]
+ },
+ {
+  "文件": "Transaction.java",
+  "改坏了什么": "写的时候不加意向锁",
+  "结果": "发现",
+  "发现它的测试": [
+   "TransactionTest.phantom"
+  ]
+ },
+ {
+  "文件": "LockManager.java",
+  "改坏了什么": "不检查死锁",
+  "结果": "发现（卡住了）",
+  "发现它的测试": []
+ },
+ {
+  "文件": "LockManager.java",
+  "改坏了什么": "死锁时让最老的失败",
+  "结果": "发现",
+  "发现它的测试": [
+   "LockManagerTest.deadlockOfThree",
+   "LockManagerTest.deadlockOfTwoKillsTheYounger",
+   "LockManagerTest.twoUpgradesDeadlock"
+  ]
+ },
+ {
+  "文件": "LockManager.java",
+  "改坏了什么": "升级锁排到队伍最后",
+  "结果": "发现",
+  "发现它的测试": [
+   "LockManagerTest.upgradeGoesBeforeTheQueue"
+  ]
+ },
+ {
+  "文件": "LockManager.java",
+  "改坏了什么": "可以插队",
+  "结果": "发现",
+  "发现它的测试": [
+   "LockManagerTest.laterReadersQueueBehindWriter"
+  ]
+ },
+ {
+  "文件": "LockManager.java",
+  "改坏了什么": "放锁以后不叫醒别人",
+  "结果": "发现",
+  "发现它的测试": [
+   "LockManagerTest.waitingIsNotDeadlock",
+   "LockManagerTest.writerWaitsForReader"
+  ]
+ },
+ {
+  "文件": "LockManager.java",
+  "改坏了什么": "S 加 IX 只当成 IX",
+  "结果": "发现",
+  "发现它的测试": [
+   "LockManagerTest.sameTransactionNeverBlocksItself"
+  ]
+ },
+ {
+  "文件": "LockManager.java",
+  "改坏了什么": "拿到锁以后，不取消“被选中失败”的标记",
+  "结果": "没有发现",
+  "发现它的测试": []
+ },
+ {
+  "文件": "BTree.java",
+  "改坏了什么": "叶子链表断开",
+  "结果": "发现",
+  "发现它的测试": [
+   "BTreeTest.powerCutAtEveryStepOfACheckpoint",
+   "BTreeTest.sameAsTreeMap",
+   "CrashTest.powerCutsAnywhere"
+  ]
+ },
+ {
+  "文件": "BTree.java",
+  "改坏了什么": "合并时分界键错了",
+  "结果": "发现",
+  "发现它的测试": [
+   "BTreeTest.bigTreeDeletedInRandomOrder"
+  ]
+ },
+ {
+  "文件": "BTree.java",
+  "改坏了什么": "范围查询少了最后一行",
+  "结果": "发现",
+  "发现它的测试": [
+   "BTreeTest.sameAsTreeMap",
+   "BTreeTest.smallestAndLargestKeys",
+   "SqlTest.sameAnswersAsSqlite"
+  ]
+ },
+ {
+  "文件": "BTree.java",
+  "改坏了什么": "删除以后不合并",
+  "结果": "发现",
+  "发现它的测试": [
+   "BTreeTest.bigTreeDeletedInRandomOrder",
+   "BTreeTest.treeGrowsAndShrinksBack"
+  ]
+ },
+ {
+  "文件": "BTree.java",
+  "改坏了什么": "树变矮时不回收页",
+  "结果": "发现",
+  "发现它的测试": [
+   "BTreeTest.treeGrowsAndShrinksBack"
+  ]
+ },
+ {
+  "文件": "BTree.java",
+  "改坏了什么": "编号一直变大时，也对半分",
+  "结果": "发现",
+  "发现它的测试": [
+   "BTreeTest.growingNumbersFillPagesCompletely"
+  ]
+ },
+ {
+  "文件": "Node.java",
+  "改坏了什么": "等于分界键时走错方向",
+  "结果": "发现",
+  "发现它的测试": [
+   "BTreeTest.bigTreeDeletedInRandomOrder",
+   "BTreeTest.powerCutAtEveryStepOfACheckpoint",
+   "BTreeTest.sameAsTreeMap",
+   "CrashTest.powerCutsAnywhere",
+   "TransactionTest.oldSnapshotsNeverChange"
+  ]
+ },
+ {
+  "文件": "Node.java",
+  "改坏了什么": "读页时不检查校验码",
+  "结果": "发现",
+  "发现它的测试": [
+   "BTreeTest.damagedPageIsReportedNotReturned"
+  ]
+ },
+ {
+  "文件": "Session.java",
+  "改坏了什么": "一句失败了，不撤销它已经改的",
+  "结果": "发现",
+  "发现它的测试": [
+   "SqlTest.failedStatementLeavesNothingBehind",
+   "SqlTest.sameAnswersAsSqlite"
+  ]
+ },
+ {
+  "文件": "Session.java",
+  "改坏了什么": "锁住以后不重新检查条件",
+  "结果": "发现",
+  "发现它的测试": [
+   "SqlTest.lastItemIsSoldOnce"
+  ]
+ },
+ {
+  "文件": "Session.java",
+  "改坏了什么": "“大于”多看一行",
+  "结果": "发现",
+  "发现它的测试": [
+   "SqlTest.explainShowsTheWay"
+  ]
+ },
+ {
+  "文件": "Session.java",
+  "改坏了什么": "空值等于空值",
+  "结果": "发现",
+  "发现它的测试": [
+   "SqlTest.sameAnswersAsSqlite"
+  ]
+ },
+ {
+  "文件": "Session.java",
+  "改坏了什么": "不检查主键重复",
+  "结果": "发现",
+  "发现它的测试": [
+   "SqlTest.failedStatementLeavesNothingBehind",
+   "SqlTest.sameAnswersAsSqlite",
+   "SqlTest.wrongStatementsGiveAClearError"
+  ]
+ }
+]

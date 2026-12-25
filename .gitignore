@@ -1,0 +1,8 @@
+target/
+# 数据库文件
+*.db
+*.log
+.idea/
+.vscode/
+*.iml
+.DS_Store
